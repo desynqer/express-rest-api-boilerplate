@@ -1,0 +1,33 @@
+diff --git a/index.js b/index.js
+index 5462c1f830bdbe79bf2b1fcfd811cd9799b4dd11..0c4fa9131e9b5dd4f62aa28dd1d3a338b04e5eea 100644
+--- a/index.js
++++ b/index.js
+@@ -1,7 +1,7 @@
+ /*jshint node:true */
+ 'use strict';
+ var Buffer = require('buffer').Buffer; // browserify
+-var SlowBuffer = require('buffer').SlowBuffer;
++var SlowBuffer = require('buffer').SlowBuffer; // removed in Node.js 25+
+ 
+ module.exports = bufferEq;
+ 
+@@ -28,14 +28,16 @@ function bufferEq(a, b) {
+ }
+ 
+ bufferEq.install = function() {
+-  Buffer.prototype.equal = SlowBuffer.prototype.equal = function equal(that) {
++  var equal = function equal(that) {
+     return bufferEq(this, that);
+   };
++  Buffer.prototype.equal = equal;
++  if (SlowBuffer) SlowBuffer.prototype.equal = equal;
+ };
+ 
+ var origBufEqual = Buffer.prototype.equal;
+-var origSlowBufEqual = SlowBuffer.prototype.equal;
++var origSlowBufEqual = SlowBuffer && SlowBuffer.prototype.equal;
+ bufferEq.restore = function() {
+   Buffer.prototype.equal = origBufEqual;
+-  SlowBuffer.prototype.equal = origSlowBufEqual;
++  if (SlowBuffer) SlowBuffer.prototype.equal = origSlowBufEqual;
+ };
